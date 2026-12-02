@@ -93,7 +93,7 @@ A timer that you start in Clockify shows after the next refresh.
 
 Pro unlocks the (Pro) features.
 
-1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=clockify-mobile-timer).
+1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=clockify-mobile-timer).
 2. In the plugin settings, select "Sign in with GitHub".
 3. Paste the code at github.com/login/device and approve.
 
