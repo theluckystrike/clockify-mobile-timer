@@ -17,7 +17,7 @@ export const SPONSORS: SponsorsConfig = {
 
 export const PRO_UI = {
 	proSummary: 'Pro adds the report code block, edit and delete of past entries, project and tag pickers, a project for each note from its properties, and an offline queue that sends your changes when you are back online.',
-	priceText: 'Sponsor $5 a month, or $15 once. When you have paid $15 in total, Pro stays on.',
+	priceText: 'Sponsor $29 once or $9 a month. When you have paid $29 in total, Pro stays on.',
 };
 
 type Listener = () => void;
