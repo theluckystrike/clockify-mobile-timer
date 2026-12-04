@@ -109,7 +109,8 @@ export function formatHours(seconds: number): string {
 
 /** Decimal hours with 2 places, for reports: 5400 gives "1.50". */
 export function decimalHours(seconds: number): string {
-	return (Math.max(0, seconds) / 3600).toFixed(2);
+	const s = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+	return (s / 3600).toFixed(2);
 }
 
 // ---------------------------------------------------------------- time math
@@ -127,7 +128,8 @@ export function entrySeconds(e: TimeEntry, nowMs: number): number {
 		const stop = Date.parse(e.stop);
 		return Number.isFinite(stop) ? Math.max(0, (stop - start) / 1000) : 0;
 	}
-	return isRunning(e) ? Math.max(0, (nowMs - start) / 1000) : Math.max(0, e.duration);
+	if (isRunning(e)) return Number.isFinite(nowMs) ? Math.max(0, (nowMs - start) / 1000) : 0;
+	return Number.isFinite(e.duration) ? Math.max(0, e.duration) : 0;
 }
 
 /** Seconds of one entry that fall in [fromMs, toMs). A timer across midnight counts in both days. */
@@ -315,7 +317,8 @@ export function canSend(b: Budget, nowMs: number, background: boolean, limit = H
 
 /** "in 4 min", "in 35 s", "in 1 h 5 min": a wait for a Notice. */
 export function formatWait(ms: number): string {
-	const s = Math.max(1, Math.ceil(ms / 1000));
+	const safeMs = Number.isFinite(ms) ? ms : 0;
+	const s = Math.max(1, Math.ceil(safeMs / 1000));
 	if (s < 60) return `${s} s`;
 	const m = Math.ceil(s / 60);
 	return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -494,10 +497,11 @@ const TASK_META = /\s*[\u{1F4C5}\u{23F3}\u{1F6EB}\u{2795}\u{2705}\u{274C}\u{1F50
  * path stays) and bold, strike, highlight and code marks. The text is cut at 120 characters (code points). A line with no text gives "".
  */
 export function taskDescription(line: string): string {
-	let t = line.replace(TASK_META, '').replace(/\s\^[A-Za-z0-9-]+\s*$/, '');
+	if (typeof line !== 'string') return '';
+	let t = line.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(TASK_META, '').replace(/\s\^[A-Za-z0-9-]+\s*$/, '');
 	t = t.replace(/^[\s>]*/, '').replace(/^(?:[-*+]|\d+[.)])(?:\s+|$)/, '').replace(/^\[[^\]]\](?:\s+|$)/, '').replace(/^#{1,6}(?:\s+|$)/, '');
 	t = t.replace(/!\[\[[^\]]*\]\]/g, '').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1');
-	t = t.replace(/\[\[([^\]]*)\]\]/g, (_m, target: string) => target.split('/').pop() ?? '');
+	t = t.replace(/\[\[([^\]]*)\]\]/g, (_m, target: string) => target.split(/[/\\]/).pop() ?? '');
 	t = t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|~~|==|`/g, '');
 	// Cut by code point, so the cut never leaves half an emoji (a lone surrogate) in the request.
 	return Array.from(t.replace(/\s+/g, ' ').trim()).slice(0, 120).join('').trim();
@@ -514,7 +518,8 @@ export interface ReportSpec {
 /** Reads the lines of a clockify-report code block: "range: week", "by: project", "title: text". Returns an error text for a bad line. */
 export function parseReportSpec(source: string): { spec: ReportSpec } | { error: string } {
 	const spec: ReportSpec = { range: 'today', by: 'project', title: '' };
-	for (const raw of source.split('\n').slice(0, 20)) {
+	const clean = typeof source === 'string' ? source.replace(/^\uFEFF/, '') : '';
+	for (const raw of clean.split(/\r?\n/).slice(0, 20)) {
 		const line = raw.trim();
 		if (!line || line.startsWith('#')) continue;
 		const i = line.indexOf(':');
@@ -538,7 +543,7 @@ export function reportMarkdown(rows: readonly GroupRow[], by: GroupBy): string {
 	let total = 0;
 	for (const r of rows) {
 		total += r.seconds;
-		lines.push(`| ${r.key.replace(/\|/g, '\\|')} | ${decimalHours(r.seconds)} |`);
+		lines.push(`| ${r.key.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|')} | ${decimalHours(r.seconds)} |`);
 	}
 	lines.push(`| **Total** | **${decimalHours(total)}** |`);
 	return lines.join('\n');

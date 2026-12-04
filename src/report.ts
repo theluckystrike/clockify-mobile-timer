@@ -15,15 +15,20 @@ export function renderReport(plugin: ClockifyMobileTimerPlugin, source: string, 
 	el.addClass('tmt-report');
 	const child = new MarkdownRenderChild(el);
 	ctx.addChild(child);
+	let active = true;
+	child.register(() => {
+		active = false;
+	});
 	const draw = (): void => {
+		if (!active) return;
 		el.empty();
-		drawBlock(plugin, source, el);
+		drawBlock(plugin, source, el, () => active);
 	};
 	child.register(onProChange(draw));
 	draw();
 }
 
-function drawBlock(plugin: ClockifyMobileTimerPlugin, source: string, el: HTMLElement): void {
+function drawBlock(plugin: ClockifyMobileTimerPlugin, source: string, el: HTMLElement, isActive: () => boolean): void {
 	const parsed = parseReportSpec(source);
 	if ('error' in parsed) {
 		el.createDiv({ cls: 'tmt-error', text: parsed.error });
@@ -35,16 +40,18 @@ function drawBlock(plugin: ClockifyMobileTimerPlugin, source: string, el: HTMLEl
 	}
 	const body = el.createDiv({ text: 'Loading from Clockify...' });
 	void plugin.service.report(parsed.spec).then((r) => {
+		if (!isActive()) return;
 		body.empty();
 		if ('error' in r) body.createDiv({ cls: 'tmt-error', text: r.error });
-		else drawReport(body, r, parsed.spec.title, () => void plugin.service.report(parsed.spec, true).then((n) => redraw(body, n, parsed.spec.title, plugin, parsed.spec)));
+		else drawReport(body, r, parsed.spec.title, () => void plugin.service.report(parsed.spec, true).then((n) => redraw(body, n, parsed.spec.title, plugin, parsed.spec, isActive)));
 	});
 }
 
-function redraw(body: HTMLElement, r: Report | { error: string }, title: string, plugin: ClockifyMobileTimerPlugin, spec: { range: string; by: 'project' | 'day' | 'description' }): void {
+function redraw(body: HTMLElement, r: Report | { error: string }, title: string, plugin: ClockifyMobileTimerPlugin, spec: { range: string; by: 'project' | 'day' | 'description' }, isActive: () => boolean): void {
+	if (!isActive()) return;
 	body.empty();
 	if ('error' in r) body.createDiv({ cls: 'tmt-error', text: r.error });
-	else drawReport(body, r, title, () => void plugin.service.report(spec, true).then((n) => redraw(body, n, title, plugin, spec)));
+	else drawReport(body, r, title, () => void plugin.service.report(spec, true).then((n) => redraw(body, n, title, plugin, spec, isActive)));
 }
 
 function drawReport(body: HTMLElement, r: Report, title: string, refresh: () => void): void {
@@ -77,6 +84,6 @@ function drawReport(body: HTMLElement, r: Report, title: string, refresh: () => 
 	note.createSpan({ text: ' | ' });
 	note.createEl('a', { text: 'Copy as table', href: '#' }).addEventListener('click', (e) => {
 		e.preventDefault();
-		void navigator.clipboard.writeText(reportMarkdown(r.rows, r.by));
+		void navigator.clipboard.writeText(reportMarkdown(r.rows, r.by)).catch(() => undefined);
 	});
 }

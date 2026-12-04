@@ -32,6 +32,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 	private statusEl: HTMLElement | null = null;
 	private ribbonEl: HTMLElement | null = null;
 	private saveTimer: number | null = null;
+	private stopped = false;
 
 	async onload(): Promise<void> {
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
@@ -54,6 +55,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 		this.registerMarkdownCodeBlockProcessor('clockify-report', (source, el, ctx) => renderReport(this, source, el, ctx));
 		this.registerEvents();
 		this.app.workspace.onLayoutReady(() => {
+			if (this.stopped) return;
 			this.refreshChrome();
 			void this.service.refresh({ background: true });
 			void pro.refresh();
@@ -63,8 +65,16 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 	}
 
 	onunload(): void {
-		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+		this.stopped = true;
+		if (this.saveTimer !== null) {
+			window.clearTimeout(this.saveTimer);
+			this.saveTimer = null;
+		}
 		void this.saveNow();
+		this.pro = null;
+		this.settingTab = null;
+		this.statusEl = null;
+		this.ribbonEl = null;
 		resetPro();
 	}
 
@@ -99,10 +109,10 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 	// ------------------------------------------------------------ saving
 
 	private scheduleSave(): void {
-		if (this.saveTimer !== null) return;
+		if (this.stopped || this.saveTimer !== null) return;
 		this.saveTimer = window.setTimeout(() => {
 			this.saveTimer = null;
-			void this.saveNow();
+			if (!this.stopped) void this.saveNow();
 		}, SAVE_DELAY_MS);
 	}
 
@@ -157,6 +167,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 	}
 
 	private onProChange(): void {
+		if (this.stopped) return;
 		this.settingTab?.update();
 		this.refreshChrome();
 		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_ID)) if (leaf.view instanceof TimerView) leaf.view.render();
@@ -214,6 +225,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 			if (svc.state.projects.length === 0) await lists;
 		}
 		const projectId = await this.projectForNote(file);
+		if (this.stopped) return;
 		const def = svc.state.projects.find((p) => p.id === this.defaultProjectId());
 		new StartModal(this.app, {
 			title,
@@ -232,6 +244,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 			return;
 		}
 		void this.service.loadProjects().then((projects) => {
+			if (this.stopped) return;
 			new EditModal(
 				this.app,
 				e,
@@ -277,6 +290,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 	}
 
 	refreshChrome(): void {
+		if (this.stopped) return;
 		const svc = this.service;
 		const run = svc.current();
 		const want = Platform.isDesktop && this.settings.showStatusBar;
@@ -297,7 +311,7 @@ export default class ClockifyMobileTimerPlugin extends Plugin {
 
 	/** Each second while the app is visible: clock and day total from the start time on Clockify. No request. */
 	tick(): void {
-		if (this.app.workspace.containerEl.doc.hidden) return;
+		if (this.stopped || this.app.workspace.containerEl.doc.hidden) return;
 		const svc = this.service;
 		const run = svc.current();
 		if (this.statusEl) {

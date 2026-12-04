@@ -91,11 +91,13 @@ A timer that you start in Clockify shows after the next refresh.
 
 <img src="https://raw.githubusercontent.com/theluckystrike/clockify-mobile-timer/HEAD/docs/pro-settings.png" alt="The Pro section of the settings before sign in, with the sponsor button and the GitHub sign in" width="720">
 
-Pro unlocks the (Pro) features.
+Pro unlocks the (Pro) features in this plugin and across every NoteMods plugin.
 
-1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=clockify-mobile-timer).
+1. Sponsor [theluckystrike on GitHub Sponsors](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=clockify-mobile-timer) for $29 once, or sponsor [$9 a month](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring) on GitHub Sponsors.
 2. In the plugin settings, select "Sign in with GitHub".
 3. Paste the code at github.com/login/device and approve.
+
+Explore the [NoteMods starter vault](https://notemods.com/starter-vault/) or browse [NoteMods tools](https://notemods.com/tools/) for more plugins and guides.
 
 ## Settings
 
